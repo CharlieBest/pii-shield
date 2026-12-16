@@ -1,0 +1,20 @@
+# pii-shield config. Apps talk to pii-shield instead of the LLM; pii-shield talks to the LLM.
+listen: 0.0.0.0:8090
+
+upstream:
+  base_url: http://localhost:8080/v1   # llm-router, or https://api.openai.com/v1, https://api.deepseek.com/v1 ...
+  # api_key_env: OPENAI_API_KEY        # set to inject a key; otherwise the client's Authorization header is passed through
+  passthrough_auth: true
+
+mode: token          # token = reversible [EMAIL_1] restored in the reply · mask = [EMAIL] · hash = [EMAIL:3f9a1c2e]
+salt_env: PII_SALT   # used by hash mode
+block: [SECRET]      # reject the request outright if it contains an API key/token
+audit_log: true      # one JSON line per request with counts only, never values
+
+detect:
+  kinds: [EMAIL, PHONE, CARD, NI_NUMBER, POSTCODE, IBAN, IP, SECRET, NAME]
+  titled_names: true                     # "Mr Smith", "Dr Jane Doe"
+  names: []                              # extra names to always redact, e.g. staff or VIP guests
+  allow: [events@copperlantern.example]  # public business details that are fine to send
+  custom:
+    - { label: booking_ref, pattern: "\\bCL-\\d{4}\\b" }
